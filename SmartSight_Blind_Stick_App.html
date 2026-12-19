@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartSight | Blind Stick Assistant</title>
+<style>
+:root{--bg:#07111f;--panel:#101f32;--panel2:#142840;--text:#f4f8ff;--muted:#a9bbd0;--cyan:#55d6e8;--green:#48d597;--yellow:#ffd166;--red:#ff6577}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#12304a 0,#07111f 45%);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#55d6e8,#3685ff);display:grid;place-items:center;color:#061322;font-size:25px;font-weight:900}
+h1{font-size:clamp(25px,5vw,38px);margin:0;letter-spacing:-1px}.sub{color:var(--muted);margin:3px 0 0}.status{padding:9px 13px;border:1px solid #314761;border-radius:99px;color:var(--yellow);font-weight:700;font-size:13px}
+.hero{margin:25px 0 18px;padding:24px;border:1px solid #29425d;border-radius:24px;background:linear-gradient(135deg,#142d47,#102033)}
+.hero small{color:var(--muted);font-weight:700;letter-spacing:1.5px}.distance{font-size:clamp(56px,12vw,92px);font-weight:850;letter-spacing:-4px;line-height:1.15;margin:8px 0}.distance span{font-size:22px;letter-spacing:0;color:var(--muted)}
+.alert{font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px}.dot{width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 15px currentColor}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid #263c55;border-radius:18px;padding:18px}.card h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+button{border:0;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:800;cursor:pointer;color:#061322;background:var(--cyan);min-height:48px}button:focus-visible{outline:3px solid white;outline-offset:3px}button.secondary{background:#29435e;color:var(--text);border:1px solid #45617e}button.danger{background:var(--red);color:#26040a}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}
+.full{width:100%;margin-top:10px}.bigicon{font-size:25px;margin-right:8px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.toggle input{width:22px;height:22px;accent-color:var(--cyan)}
+input[type=number],input[type=tel]{width:100%;padding:12px;border-radius:10px;border:1px solid #45617e;background:#091727;color:white;font:inherit}
+.log{max-height:160px;overflow:auto;padding:0;margin:10px 0 0;list-style:none}.log li{border-top:1px solid #263c55;padding:8px 0;color:var(--muted);font-size:13px}
+.note{margin-top:16px;padding:14px;border-left:4px solid var(--yellow);background:#17283a;border-radius:8px;color:#d9e5f2;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:25px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.hero{padding:20px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+ <header class="top">
+  <div class="brand"><div class="logo" aria-hidden="true">S</div><div><h1>SmartSight</h1><p class="sub">Smart Blind Stick Assistant</p></div></div>
+  <div class="status" id="connection" role="status" aria-live="polite">● Not connected</div>
+ </header>
+ <section class="hero" aria-live="polite">
+  <small>LIVE OBSTACLE DISTANCE</small>
+  <div class="distance" id="distance">-- <span>cm</span></div>
+  <div class="alert" id="alert"><span class="dot"></span><span>Waiting for Arduino data</span></div>
+  <p class="muted" id="hint">Connect your Arduino to begin monitoring.</p>
+ </section>
+ <section class="grid">
+  <div class="card">
+   <h2>🔌 Arduino connection</h2>
+   <p class="muted">Connect the Arduino using a USB data cable, then choose its serial port.</p>
+   <div class="actions"><button id="connectBtn">Connect USB</button><button class="secondary" id="disconnectBtn" disabled>Disconnect</button></div>
+   <p class="muted" id="browserHint">Works best in Chrome or Edge on a computer over HTTPS or localhost.</p>
+  </div>
+  <div class="card">
+   <h2>🔊 Voice assistance</h2>
+   <p class="muted">The app speaks obstacle warnings aloud.</p>
+   <label class="toggle">Voice alerts <input id="voiceToggle" type="checkbox" checked></label>
+   <button class="secondary full" id="testVoice">Test voice alert</button>
+  </div>
+  <div class="card">
+   <h2>⚙️ Alert settings</h2>
+   <label class="muted" for="dangerLimit">Danger distance (cm)</label>
+   <input id="dangerLimit" type="number" min="5" max="150" value="30">
+   <label class="muted" for="warningLimit" style="display:block;margin-top:10px">Warning distance (cm)</label>
+   <input id="warningLimit" type="number" min="10" max="250" value="80">
+   <p class="muted">Adjust these values to suit your stick and walking speed.</p>
+  </div>
+  <div class="card">
+   <h2>🆘 Emergency assistance</h2>
+   <p class="muted">Set a trusted contact number. SOS opens your phone's SMS app with a prepared message; you must review and send it.</p>
+   <label class="muted" for="phone">Trusted contact number</label>
+   <input id="phone" type="tel" placeholder="Enter phone number">
+   <button class="danger full" id="sosBtn">Send SOS message</button>
+  </div>
+ </section>
+ <section class="card" style="margin-top:14px">
+  <h2>📋 Activity log</h2><p class="muted">Recent connection and obstacle updates.</p>
+  <ul class="log" id="log" aria-live="polite"><li>SmartSight is ready. Connect Arduino to start.</li></ul>
+ </section>
+ <div class="note"><strong>Important:</strong> SmartSight is a student project prototype, not a certified mobility aid. Always test with a helper in a safe area. Do not rely on this app or stick as the only means of navigation.</div>
+ <footer>SmartSight • Arduino assistive technology prototype</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let port=null,reader=null,keepReading=false,lastState="",lastSpoken=0;
+function log(msg){const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString()+" — "+msg;$('log').prepend(li);while($('log').children.length>12)$('log').lastChild.remove();}
+function speak(msg){if(!$('voiceToggle').checked||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.rate=.92;u.pitch=1;window.speechSynthesis.speak(u);}
+function setState(state,dist){
+ const cfg={safe:{label:'PATH CLEAR',color:'var(--green)',hint:'No nearby obstacle detected.'},warning:{label:'OBSTACLE AHEAD',color:'var(--yellow)',hint:'Obstacle detected nearby. Move carefully.'},danger:{label:'STOP! OBSTACLE VERY CLOSE',color:'var(--red)',hint:'Stop and check your path with assistance.'},unknown:{label:'NO SENSOR READING',color:'var(--yellow)',hint:'Check the sensor and Arduino connection.'}};
+ const c=cfg[state];$('alert').lastElementChild.textContent=c.label;$('alert').style.color=c.color;$('alert').firstElementChild.style.background=c.color;$('hint').textContent=c.hint;
+ if(state!==lastState){log(c.label+(dist==null?'':' — '+dist+' cm'));if(state==='danger')speak('Stop. Obstacle very close.');else if(state==='warning')speak('Warning. Obstacle ahead.');else if(state==='safe'&&lastState!=='')speak('Path clear.');lastState=state;}
+}
+function handleDistance(raw){
+ // Accepts "DIST:42", "D=42", or a plain number from Arduino.
+ const match=raw.match(/(?:DIST|D)\s*[:=]\s*(-?\d+(?:\.\d+)?)/i)||raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*$/);
+ if(!match)return;const d=Number(match[1]);if(!Number.isFinite(d)||d<=0||d>400){$('distance').innerHTML='-- <span>cm</span>';setState('unknown');return;}
+ $('distance').innerHTML=d.toFixed(0)+' <span>cm</span>';
+ const danger=Number($('dangerLimit').value)||30,warning=Number($('warningLimit').value)||80;
+ if(d<=danger)setState('danger',d);else if(d<=warning)setState('warning',d);else setState('safe',d);
+}
+async function connect(){
+ if(!('serial'in navigator)){alert('Web Serial is not available in this browser. Use the latest Chrome or Edge on a computer.');return;}
+ try{port=await navigator.serial.requestPort();await port.open({baudRate:9600});$('connection').textContent='● Connected';$('connection').style.color='var(--green)';$('connectBtn').disabled=true;$('disconnectBtn').disabled=false;log('Arduino connected at 9600 baud.');keepReading=true;readLoop();}catch(e){log('Connection failed: '+e.message);alert('Could not connect: '+e.message);}
+}
+async function readLoop(){
+ const decoder=new TextDecoderStream();const closed=port.readable.pipeTo(decoder.writable);reader=decoder.readable.getReader();let buffer='';
+ try{while(keepReading){const {value,done}=await reader.read();if(done)break;buffer+=value;let lines=buffer.split(/\r?\n/);buffer=lines.pop();for(const line of lines)handleDistance(line.trim());}}
+ catch(e){if(keepReading)log('Serial read error: '+e.message);}
+ finally{try{reader.releaseLock();}catch(e){}try{await closed;}catch(e){}}
+}
+async function disconnect(){keepReading=false;try{if(reader)await reader.cancel();}catch(e){}try{if(port)await port.close();}catch(e){}port=null;reader=null;$('connection').textContent='● Not connected';$('connection').style.color='var(--yellow)';$('connectBtn').disabled=false;$('disconnectBtn').disabled=true;log('Arduino disconnected.');}
+$('connectBtn').addEventListener('click',connect);$('disconnectBtn').addEventListener('click',disconnect);
+$('testVoice').addEventListener('click',()=>speak('SmartSight voice assistance is working.'));
+$('sosBtn').addEventListener('click',()=>{const n=$('phone').value.trim();if(!n){alert('Please enter a trusted contact number first.');return;}const msg=encodeURIComponent('Emergency: I may need assistance. Please contact me.');window.location.href='sms:'+encodeURIComponent(n)+'?body='+msg;});
+if(!('serial'in navigator))$('browserHint').textContent='USB connection needs Chrome or Edge on a computer. On most phones, use a supported Bluetooth setup instead.';
+</script>
+</body></html>
